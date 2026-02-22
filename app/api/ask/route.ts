@@ -1,39 +1,34 @@
-import OpenAI from "openai";
 import { NextResponse } from "next/server";
-
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+import OpenAI from "openai";
 
 export async function POST(req: Request) {
   try {
-    const { question } = await req.json();
+    const { vraag } = await req.json();
 
-    if (!question || typeof question !== "string") {
-      return NextResponse.json(
-        { error: "Ongeldige vraag" },
-        { status: 400 }
+    if (!vraag) {
+      return NextResponse.json({ answer: response.choices[0].message.content });
       );
     }
 
-    const response = await client.responses.create({
-      model: "gpt-4o",
-      instructions:
-        "Beantwoord de vraag in het Nederlands, duidelijk en beknopt.",
-      input: question,
+    const openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY!,
     });
 
-    const answer =
-      (response as any).output_text ?? "Geen antwoord ontvangen";
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4.1-mini",
+      messages: [
+        { role: "system", content: "Je bent een behulpzame assistent." },
+        { role: "user", content: vraag },
+      ],
+    });
 
     return NextResponse.json({
-      answer,
-      sources: [],
+      antwoord: completion.choices[0].message.content,
     });
-  } catch (e: any) {
-    console.error("API crash:", e);
+  } catch (error) {
+    console.error("API error:", error);
     return NextResponse.json(
-      { error: "Serverfout", details: String(e?.message ?? e) },
+      { error: "Interne serverfout" },
       { status: 500 }
     );
   }
